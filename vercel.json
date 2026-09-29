@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://jana-samadhan.onrender.com/api/:path*" },
+    { "source": "/uploads/:path*", "destination": "https://jana-samadhan.onrender.com/uploads/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
