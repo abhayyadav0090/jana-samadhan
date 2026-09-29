@@ -10,3 +10,11 @@ export const ROLE_HOME = {
   industry: '/industry',
   government: '/government',
 };
+
+
+const loginWithFirebase = async (idToken, profile) => {
+  const { data } = await api.post('/auth/firebase', { idToken, profile });
+  localStorage.setItem('token', data.token); // apne existing login jaisa hi
+  setUser(data.user);
+  return data.user;
+};

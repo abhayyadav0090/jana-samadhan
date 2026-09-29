@@ -22,13 +22,24 @@ const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => saveSession((await api.post('/auth/login', { email, password })).data);
   const register = async (details) => saveSession((await api.post('/auth/register', details)).data);
+
+  const loginWithFirebase = async (idToken, profile) => {
+    const { data } = await api.post('/auth/firebase', { idToken, profile });
+    if (!data.token) throw new Error('Please verify your email first.');
+    return saveSession(data);
+  };
+
   const logout = () => {
     localStorage.removeItem('js_token');
     localStorage.removeItem('js_user');
     setUser(null);
   };
 
-  return <AuthContext.Provider value={{ user, login, register, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, login, register, loginWithFirebase, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 };
 
 export default AuthProvider;
