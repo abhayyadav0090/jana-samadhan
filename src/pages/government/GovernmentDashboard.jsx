@@ -40,10 +40,10 @@ const GovernmentDashboard = () => {
   ];
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
+    <div className="max-w-7xl mx-auto pb-6">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">State Command Center</h1>
-        <p className="text-gray-600 mt-2">Real-time monitoring of citizen issues and deployment metrics.</p>
+        <h1 className="page-title">State Command Center</h1>
+        <p className="page-sub">Real-time monitoring of citizen issues and deployment metrics.</p>
       </header>
 
       <ErrorBox message={error} />
@@ -53,8 +53,8 @@ const GovernmentDashboard = () => {
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
             {cards.map((c) => (
-              <div key={c.label} className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm flex items-center gap-4">
-                <div className={`p-4 rounded-lg ${c.style}`}>{c.icon}</div>
+              <div key={c.label} className="card p-6 flex items-center gap-4">
+                <div className={`p-4 rounded-xl ${c.style}`}>{c.icon}</div>
                 <div>
                   <p className="text-sm font-medium text-gray-500">{c.label}</p>
                   <p className="text-2xl font-bold text-slate-800">{c.value?.toLocaleString('en-IN')}</p>
@@ -63,7 +63,7 @@ const GovernmentDashboard = () => {
             ))}
           </div>
 
-          <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm mb-8">
+          <div className="card p-6 mb-8">
             <h3 className="text-lg font-bold text-slate-800 mb-6">Solution Deployment by Region</h3>
             {stats.byDistrict.length === 0 ? (
               <p className="text-gray-500">No projects yet. Charts appear once universities form teams.</p>
@@ -85,7 +85,7 @@ const GovernmentDashboard = () => {
         </>
       )}
 
-      <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm">
+      <div className="card p-6">
         <h3 className="text-lg font-bold text-slate-800 mb-1">Verification Queue</h3>
         <p className="text-sm text-gray-500 mb-6">A person approves every AI-analysed problem before it reaches universities.</p>
 
@@ -94,7 +94,7 @@ const GovernmentDashboard = () => {
 
         <div className="space-y-4">
           {queue?.map((p) => (
-            <div key={p._id} className="border border-gray-200 rounded-lg p-4">
+            <div key={p._id} className="border border-gray-200 rounded-xl p-4">
               <div className="flex flex-wrap gap-2 items-center mb-2">
                 <PriorityBadge priority={p.priority} />
                 <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">{p.category}</span>
@@ -118,8 +118,8 @@ const GovernmentDashboard = () => {
                 </div>
               )}
               <div className="flex gap-3 mt-4">
-                <button onClick={() => review(p._id, 'approve')} className="bg-emerald-600 text-white px-5 py-2 rounded-lg text-sm font-semibold hover:bg-emerald-700">Approve</button>
-                <button onClick={() => review(p._id, 'reject')} className="bg-white border border-gray-300 text-gray-700 px-5 py-2 rounded-lg text-sm font-semibold hover:bg-gray-50">Reject</button>
+                <button onClick={() => review(p._id, 'approve')} className="btn bg-emerald-600 text-white px-5 py-2 text-sm hover:bg-emerald-700">Approve</button>
+                <button onClick={() => review(p._id, 'reject')} className="btn btn-outline px-5 py-2 text-sm">Reject</button>
               </div>
             </div>
           ))}

@@ -6,11 +6,12 @@ import {
 } from 'firebase/auth';
 import api, { errorMessage } from '../../api';
 import { useAuth, ROLE_HOME } from '../../auth/AuthContext';
+import { Landmark, Brain, ShieldCheck, Users } from 'lucide-react';
 import { ErrorBox } from '../../components/ui';
 import { auth, googleProvider } from '../../firebase';
 
-const input = 'w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all';
-const label = 'block text-sm font-semibold text-slate-700 mb-1';
+const input = 'input';
+const label = 'block text-sm font-semibold text-slate-700 mb-1.5';
 
 const friendly = (err) => {
   const map = {
@@ -141,13 +142,32 @@ const Login = () => {
   };
 
   return (
-    <div className="max-w-md mx-auto pb-10">
-      <h1 className="text-3xl font-bold text-slate-900 mb-2">{mode === 'login' ? 'Log in' : 'Create your account'}</h1>
-      <p className="text-gray-600 mb-6">Jan Samadhan connects citizens, universities, industry and government.</p>
+    <div className="grid lg:grid-cols-2 min-h-[calc(100vh-4rem)]">
+      {/* Brand panel */}
+      <aside className="hidden lg:flex relative overflow-hidden bg-gradient-to-br from-indigo-700 via-indigo-800 to-slate-900 text-white p-14 flex-col justify-between">
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-teal-400/20 blur-3xl" />
+        <div className="absolute bottom-0 -left-20 w-80 h-80 rounded-full bg-indigo-400/20 blur-3xl" />
+        <div className="relative">
+          <span className="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur flex items-center justify-center"><Landmark size={24} /></span>
+          <h2 className="mt-8 font-display text-4xl font-extrabold leading-tight">Turning community problems into real-world innovations.</h2>
+          <p className="mt-4 text-indigo-100 max-w-md">Jan Samadhan connects citizens, universities, industry and government in one transparent workflow.</p>
+        </div>
+        <ul className="relative space-y-4 text-sm">
+          {[[Users, 'Report problems from your own district'], [Brain, 'AI prioritises and matches the right experts'], [ShieldCheck, 'Every problem is verified by a person']].map(([Icon, t]) => (
+            <li key={t} className="flex items-center gap-3"><span className="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center"><Icon size={18} /></span>{t}</li>
+          ))}
+        </ul>
+      </aside>
 
-      <form onSubmit={submit} className="bg-white p-8 rounded-xl shadow-sm border border-gray-200 space-y-5">
+      {/* Form panel */}
+      <div className="flex items-start lg:items-center justify-center px-4 py-10 md:py-14">
+        <div className="w-full max-w-md animate-fade-up">
+          <h1 className="font-display text-3xl font-extrabold text-slate-900 mb-2">{mode === 'login' ? 'Welcome back' : 'Create your account'}</h1>
+          <p className="text-slate-500 mb-7">{mode === 'login' ? 'Log in to continue to your dashboard.' : 'Join Jan Samadhan in a minute.'}</p>
+
+      <form onSubmit={submit} className="card p-6 md:p-8 space-y-5">
         <ErrorBox message={error} />
-        {info && <div className="p-3 rounded-lg bg-green-50 text-green-800 text-sm border border-green-200">{info}</div>}
+        {info && <div className="p-3.5 rounded-xl bg-emerald-50 text-emerald-800 text-sm border border-emerald-200">{info}</div>}
 
         {mode === 'register' && (
           <>
@@ -183,7 +203,7 @@ const Login = () => {
                       type="button"
                       key={tag}
                       onClick={() => toggleExpertise(tag)}
-                      className={`px-3 py-1.5 text-sm rounded-full border transition-colors ${form.expertise.includes(tag) ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}
+                      className={`px-3 py-1.5 text-sm rounded-full border transition-colors ${form.expertise.includes(tag) ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-600 border-slate-300 hover:border-indigo-300 hover:bg-indigo-50'}`}
                     >
                       {tag}
                     </button>
@@ -209,7 +229,7 @@ const Login = () => {
           <input type="password" className={input} value={form.password} onChange={set('password')} minLength={mode === 'register' ? 8 : undefined} required />
         </div>
 
-        <button disabled={busy} className="w-full bg-indigo-600 text-white font-bold py-3 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-60">
+        <button disabled={busy} className="btn btn-primary w-full py-3">
           {busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Create account'}
         </button>
 
@@ -221,7 +241,7 @@ const Login = () => {
           type="button"
           onClick={googleLogin}
           disabled={busy}
-          className="w-full flex items-center justify-center gap-2 border border-gray-300 py-3 rounded-lg font-semibold text-slate-700 hover:bg-gray-50 disabled:opacity-60"
+          className="btn btn-outline w-full py-3"
         >
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" className="w-5 h-5" />
           {mode === 'login' ? 'Sign in with Google' : 'Continue with Google'}
@@ -245,6 +265,8 @@ const Login = () => {
           {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Log in'}
         </button>
       </form>
+        </div>
+      </div>
     </div>
   );
 };

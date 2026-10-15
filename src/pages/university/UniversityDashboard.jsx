@@ -11,7 +11,7 @@ const STAGES = [
   ['deployed', 'Deployed'],
 ];
 
-const field = 'w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none';
+const field = 'input input-sm';
 
 // One of my teams, with a small form to move it to the next stage or log a milestone
 const TeamCard = ({ project, onChanged, onError }) => {
@@ -29,7 +29,7 @@ const TeamCard = ({ project, onChanged, onError }) => {
   };
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+    <div className="card p-6">
       <h4 className="text-lg font-bold text-slate-900">{project.teamName}</h4>
       <p className="text-sm text-gray-500 mb-3">{project.problem?.title} · {project.problem?.district}</p>
       {project.milestones.length > 0 && (
@@ -47,7 +47,7 @@ const TeamCard = ({ project, onChanged, onError }) => {
           {STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
         <input className={field} placeholder="Log a milestone (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
-        <button onClick={save} className="bg-slate-900 text-white px-5 py-2.5 rounded-lg text-sm font-semibold hover:bg-slate-800">Save update</button>
+        <button onClick={save} className="btn bg-slate-900 text-white px-5 py-2.5 text-sm hover:bg-slate-700">Save update</button>
       </div>
     </div>
   );
@@ -94,24 +94,24 @@ const UniversityDashboard = () => {
   const mentors = new Set(projects.flatMap((p) => p.support.map((s) => s.industry?._id))).size;
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
+    <div className="max-w-7xl mx-auto pb-6">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">Faculty & Department Matching</h1>
-        <p className="text-gray-600 mt-2">Form multidisciplinary student teams for AI-validated societal challenges.</p>
+        <h1 className="page-title">Faculty & Department Matching</h1>
+        <p className="page-sub">Form multidisciplinary student teams for AI-validated societal challenges.</p>
       </header>
 
       <ErrorBox message={error} />
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-indigo-500">
+        <div className="card p-6 border-t-4 border-t-indigo-500">
           <h3 className="text-gray-500 text-sm font-bold uppercase tracking-wider">Matched Challenges</h3>
           <p className="text-4xl font-bold text-slate-800 mt-2">{recs ? recs.length : '-'}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-emerald-500">
+        <div className="card p-6 border-t-4 border-t-emerald-500">
           <h3 className="text-gray-500 text-sm font-bold uppercase tracking-wider">Active Teams</h3>
           <p className="text-4xl font-bold text-slate-800 mt-2">{activeTeams}</p>
         </div>
-        <div className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm border-t-4 border-t-orange-500">
+        <div className="card p-6 border-t-4 border-t-orange-500">
           <h3 className="text-gray-500 text-sm font-bold uppercase tracking-wider">Industry Mentors</h3>
           <p className="text-4xl font-bold text-slate-800 mt-2">{mentors}</p>
         </div>
@@ -127,7 +127,7 @@ const UniversityDashboard = () => {
 
       <div className="grid gap-4 mb-12">
         {recs?.map((problem) => (
-          <div key={problem._id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
+          <div key={problem._id} className="card p-6">
             <div className="flex flex-col md:flex-row justify-between md:items-center gap-6">
               <div>
                 <div className="flex flex-wrap gap-2 items-center mb-3">
@@ -149,13 +149,13 @@ const UniversityDashboard = () => {
               <div className="flex flex-col sm:flex-row gap-3 min-w-[280px]">
                 <button
                   onClick={() => setTeamFor(teamFor === problem._id ? null : problem._id)}
-                  className="flex-1 flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 px-4 py-2.5 rounded-lg hover:bg-indigo-100 transition-colors font-semibold text-sm"
+                  className="flex-1 flex items-center justify-center gap-2 bg-indigo-50 text-indigo-700 px-4 py-2.5 rounded-xl hover:bg-indigo-100 transition-colors font-semibold text-sm"
                 >
                   <Users size={18} /> Form Team
                 </button>
                 <button
                   onClick={() => setOpenDetails(openDetails === problem._id ? null : problem._id)}
-                  className="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white px-4 py-2.5 rounded-lg hover:bg-slate-800 transition-colors font-semibold text-sm"
+                  className="flex-1 flex items-center justify-center gap-2 bg-slate-900 text-white px-4 py-2.5 rounded-xl hover:bg-slate-700 transition-colors font-semibold text-sm"
                 >
                   <BookOpen size={18} /> View Details
                 </button>
@@ -175,7 +175,7 @@ const UniversityDashboard = () => {
                 <input className={field} placeholder="Team name *" value={team.teamName} onChange={(e) => setTeam({ ...team, teamName: e.target.value })} />
                 <input className={field} placeholder="Faculty mentor" value={team.facultyMentor} onChange={(e) => setTeam({ ...team, facultyMentor: e.target.value })} />
                 <input className={field} placeholder="Student names, comma separated" value={team.members} onChange={(e) => setTeam({ ...team, members: e.target.value })} />
-                <button onClick={() => formTeam(problem._id)} className="md:col-span-3 bg-indigo-600 text-white py-2.5 rounded-lg font-semibold text-sm hover:bg-indigo-700">
+                <button onClick={() => formTeam(problem._id)} className="md:col-span-3 btn btn-primary py-2.5 text-sm">
                   Confirm team
                 </button>
               </div>

@@ -80,14 +80,14 @@ const SubmitProblem = () => {
   };
 
   return (
-    <div className="max-w-3xl mx-auto pb-10">
+    <div className="max-w-3xl mx-auto pb-6">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">Report a Local Problem</h1>
-        <p className="text-gray-600 mt-2">Submit societal challenges to be matched with university research teams.</p>
+        <h1 className="page-title">Report a Local Problem</h1>
+        <p className="page-sub">Submit societal challenges to be matched with university research teams.</p>
       </header>
 
-      <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-200">
-        <div className="mb-8 p-4 bg-blue-50 border border-blue-100 rounded-lg flex gap-3 text-blue-800">
+      <div className="card p-8">
+        <div className="mb-8 p-4 bg-indigo-50 border border-indigo-100 rounded-xl flex gap-3 text-indigo-800">
           <AlertCircle size={20} className="shrink-0 mt-0.5" />
           <p className="text-sm">Your submission will be analyzed by our Gemini AI Engine to extract context, detect semantic duplicates, and match with faculty expertise.</p>
         </div>
@@ -95,7 +95,7 @@ const SubmitProblem = () => {
         <ErrorBox message={error} />
         
         {result && (
-          <div className={`mb-6 p-5 border rounded-lg ${result.duplicate ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-green-50 border-green-200 text-green-800'}`}>
+          <div className={`mb-6 p-5 border rounded-xl ${result.duplicate ? 'bg-amber-50 border-amber-200 text-amber-800' : 'bg-green-50 border-green-200 text-green-800'}`}>
             <p className="font-semibold flex items-center gap-2">
               {result.duplicate ? <AlertTriangle size={20} /> : <CheckCircle2 size={20} />} 
               {result.message}
@@ -126,7 +126,7 @@ const SubmitProblem = () => {
               maxLength={120}
               value={formData.title}
               onChange={update('title')}
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+              className="w-full border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
               placeholder="e.g., Severe Waterlogging in Sector 4"
             />
           </div>
@@ -139,7 +139,7 @@ const SubmitProblem = () => {
               maxLength={2000}
               value={formData.description}
               onChange={update('description')}
-              className="w-full border border-gray-300 p-3 rounded-lg h-32 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all resize-none"
+              className="w-full border border-gray-300 p-3 rounded-xl h-32 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all resize-none"
               placeholder="Describe the physical issue, who it affects, and specific details..."
             />
           </div>
@@ -151,7 +151,7 @@ const SubmitProblem = () => {
               required
               value={formData.district}
               onChange={update('district')}
-              className="w-full border border-gray-300 p-3 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
+              className="w-full border border-gray-300 p-3 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all"
               placeholder="e.g., Ranchi"
             />
           </div>
@@ -161,7 +161,7 @@ const SubmitProblem = () => {
             <div className="flex gap-2">
               <input
                 type="text"
-                className="flex-1 border border-gray-300 p-3 rounded-lg bg-gray-50 text-gray-500"
+                className="input flex-1 bg-slate-50 text-slate-500"
                 readOnly
                 value={formData.location}
                 placeholder="Click to capture GPS coordinates"
@@ -169,7 +169,7 @@ const SubmitProblem = () => {
               <button
                 type="button"
                 onClick={captureLocation}
-                className="bg-slate-800 text-white px-6 py-3 rounded-lg flex items-center gap-2 hover:bg-slate-700 transition-colors font-medium"
+                className="btn bg-slate-900 text-white px-5 py-3 hover:bg-slate-700"
               >
                 <MapPin size={18} /> Capture
               </button>
@@ -181,7 +181,7 @@ const SubmitProblem = () => {
             <input ref={fileInput} type="file" multiple accept="image/jpeg,image/png,image/webp,video/mp4" onChange={pickFiles} className="hidden" />
             <div
               onClick={() => fileInput.current.click()}
-              className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
+              className="border-2 border-dashed border-slate-300 bg-slate-50/60 rounded-2xl p-8 text-center cursor-pointer hover:bg-indigo-50 hover:border-indigo-300 transition-colors"
             >
               <Upload className="mx-auto text-indigo-500 mb-3" size={28} />
               <span className="text-sm font-medium text-indigo-600 block mb-1">
@@ -194,7 +194,7 @@ const SubmitProblem = () => {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full bg-indigo-600 text-white font-bold text-lg py-4 rounded-lg hover:bg-indigo-700 transition-colors shadow-sm disabled:opacity-60 flex items-center justify-center gap-2"
+            className="btn btn-primary w-full text-base py-4"
           >
             {submitting ? (
               <>Processing with Gemini AI...</>
@@ -213,7 +213,7 @@ const SubmitProblem = () => {
           <h2 className="text-xl font-bold text-slate-800 mb-4">Your Reports</h2>
           <div className="space-y-3">
             {mine.map((p) => (
-              <div key={p._id} className="bg-white p-4 rounded-xl border border-gray-200 flex flex-wrap justify-between items-center gap-3">
+              <div key={p._id} className="card p-4 flex flex-wrap justify-between items-center gap-3">
                 <div>
                   <p className="font-semibold text-slate-900">{p.title}</p>
                   <p className="text-sm text-gray-500">{p.category} · {p.district}</p>

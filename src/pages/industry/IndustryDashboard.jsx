@@ -4,7 +4,7 @@ import api, { errorMessage } from '../../api';
 import { ErrorBox, Loading } from '../../components/ui';
 import { shortId } from '../../utils';
 
-const field = 'w-full border border-gray-300 p-2.5 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 outline-none';
+const field = 'input input-sm';
 
 const IndustryDashboard = () => {
   const [activeTab, setActiveTab] = useState('mentorship');
@@ -41,10 +41,10 @@ const IndustryDashboard = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto pb-10">
+    <div className="max-w-7xl mx-auto pb-6">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900">Industry Collaboration Hub</h1>
-        <p className="text-gray-600 mt-2">Connect with student teams for mentorship, CSR funding, and technology prototyping.</p>
+        <h1 className="page-title">Industry Collaboration Hub</h1>
+        <p className="page-sub">Connect with student teams for mentorship, CSR funding, and technology prototyping.</p>
       </header>
 
       <ErrorBox message={error} />
@@ -73,7 +73,7 @@ const IndustryDashboard = () => {
 
       <div className="grid md:grid-cols-2 gap-6">
         {projects?.map((p) => (
-          <div key={p._id} className="bg-white p-6 rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow">
+          <div key={p._id} className="card card-hover p-6">
             <div className="flex justify-between items-start mb-4">
               <div>
                 <span className="text-xs font-bold text-gray-500 mb-1 block">{shortId('PRJ', p._id)}</span>
@@ -92,13 +92,13 @@ const IndustryDashboard = () => {
             <div className="flex gap-3">
               <button
                 onClick={() => setPitchOpen(pitchOpen === p._id ? null : p._id)}
-                className="flex-1 bg-indigo-50 text-indigo-700 py-2 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors"
+                className="flex-1 bg-indigo-50 text-indigo-700 py-2 rounded-xl font-medium flex items-center justify-center gap-2 hover:bg-indigo-100 transition-colors"
               >
                 <Rocket size={16} /> Review Pitch
               </button>
               <button
                 onClick={() => startOffer(p._id)}
-                className="flex-1 bg-slate-900 text-white py-2 rounded-lg font-medium flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors"
+                className="flex-1 bg-slate-900 text-white py-2 rounded-xl font-medium flex items-center justify-center gap-2 hover:bg-slate-800 transition-colors"
               >
                 <CheckCircle size={16} /> Connect Team
               </button>
@@ -123,7 +123,7 @@ const IndustryDashboard = () => {
                   <input type="number" min="0" className={field} placeholder="Amount in ₹" value={offer.amount} onChange={(e) => setOffer({ ...offer, amount: e.target.value })} />
                 )}
                 <input className={field} placeholder="Note to the team (optional)" value={offer.note} onChange={(e) => setOffer({ ...offer, note: e.target.value })} />
-                <button onClick={() => sendOffer(p._id)} className="w-full bg-emerald-600 text-white py-2.5 rounded-lg font-semibold text-sm hover:bg-emerald-700">
+                <button onClick={() => sendOffer(p._id)} className="w-full btn bg-emerald-600 text-white py-2.5 text-sm hover:bg-emerald-700">
                   Send offer
                 </button>
               </div>
