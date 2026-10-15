@@ -8,7 +8,6 @@ const STAGES = [
   ['forming', 'Forming team'],
   ['in_progress', 'In progress'],
   ['piloting', 'Piloting'],
-  ['deployed', 'Deployed'],
 ];
 
 const field = 'input input-sm';
@@ -17,6 +16,17 @@ const field = 'input input-sm';
 const TeamCard = ({ project, onChanged, onError }) => {
   const [status, setStatus] = useState(project.status);
   const [title, setTitle] = useState('');
+
+  const locked = ['pending_validation', 'deployed', 'abandoned'].includes(project.status);
+
+  const decide = async (offerId, action) => {
+    try {
+      await api.patch(`/projects/${project._id}/support/${offerId}`, { action });
+      onChanged();
+    } catch (err) {
+      onError(errorMessage(err));
+    }
+  };
 
   const save = async () => {
     try {
@@ -42,6 +52,24 @@ const TeamCard = ({ project, onChanged, onError }) => {
           Industry support: {project.support.map((s) => `${s.type}${s.amount ? ` (₹${s.amount.toLocaleString('en-IN')})` : ''} from ${s.industry?.organization || s.industry?.name}`).join('; ')}
         </p>
       )}
+      {(project.pendingOffers || []).length > 0 && (
+        <div className="mb-3 space-y-2">
+          {project.pendingOffers.map((o) => (
+            <div key={o._id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-900">
+              <span><b>{o.industry?.organization || o.industry?.name}</b> offers {o.type}{o.amount ? ` (₹${o.amount.toLocaleString('en-IN')})` : ''}{o.note ? ` — ${o.note}` : ''}</span>
+              <span className="flex gap-2">
+                <button onClick={() => decide(o._id, 'accept')} className="btn bg-emerald-600 text-white px-3 py-1.5 text-xs hover:bg-emerald-700">Accept</button>
+                <button onClick={() => decide(o._id, 'reject')} className="btn btn-outline px-3 py-1.5 text-xs">Decline</button>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {locked ? (
+        <p className="text-sm font-medium text-slate-500">
+          {project.status === 'deployed' ? 'Deployed and signed off.' : 'This project is awaiting government validation.'}
+        </p>
+      ) : (
       <div className="flex flex-col md:flex-row gap-3">
         <select className={field} value={status} onChange={(e) => setStatus(e.target.value)}>
           {STAGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -49,6 +77,7 @@ const TeamCard = ({ project, onChanged, onError }) => {
         <input className={field} placeholder="Log a milestone (optional)" value={title} onChange={(e) => setTitle(e.target.value)} />
         <button onClick={save} className="btn bg-slate-900 text-white px-5 py-2.5 text-sm hover:bg-slate-700">Save update</button>
       </div>
+      )}
     </div>
   );
 };

@@ -85,7 +85,7 @@ const IndustryDashboard = () => {
             </div>
             <p className="text-gray-600 text-sm mb-2">University Team: <span className="font-semibold text-slate-700">{p.university?.organization || p.university?.name} · {p.teamName}</span></p>
             <p className="text-gray-500 text-sm mb-6">
-              {p.support.length} offer(s) so far
+              {p.support.length} offer(s) so far{p.myPending && ' · your offer is awaiting university approval'}
               {p.support.some((s) => s.type === 'funding') && ` · ₹${p.support.reduce((sum, s) => sum + (s.amount || 0), 0).toLocaleString('en-IN')} funding committed`}
             </p>
 
