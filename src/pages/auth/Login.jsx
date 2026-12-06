@@ -32,7 +32,7 @@ const friendly = (err) => {
 };
 
 const Login = () => {
-  const { user, loginDemo, loginWithFirebase } = useAuth();
+  const { user, login, loginDemo, loginWithFirebase } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'citizen', organization: '', district: '', inviteCode: '', expertise: [] });
@@ -71,6 +71,14 @@ const Login = () => {
     e.preventDefault();
     setError(''); setInfo(''); setBusy(true);
     try {
+      if (!auth) {
+        if (mode === 'login') {
+          const account = await login(form.email, form.password);
+          navigate(ROLE_HOME[account.role]);
+          return;
+        }
+        throw new Error('Firebase sign-up is not configured on this deployment. Use Quick Demo Access below or configure VITE_FIREBASE_* env vars.');
+      }
       if (mode === 'register') {
         const { user: fbUser } = await createUserWithEmailAndPassword(auth, form.email, form.password);
         try {
@@ -108,6 +116,10 @@ const Login = () => {
   };
 
   const googleLogin = async () => {
+    if (!auth || !googleProvider) {
+      setError('Google sign-in is not configured on this deployment. Use Quick Demo Access below.');
+      return;
+    }
     setError(''); setInfo(''); setBusy(true);
     try {
       const { user: fbUser } = await signInWithPopup(auth, googleProvider);
@@ -137,6 +149,10 @@ const Login = () => {
   };
 
   const resetPassword = async () => {
+    if (!auth) {
+      setError('Password reset requires Firebase configuration.');
+      return;
+    }
     setError(''); setInfo('');
     if (!form.email) {
       setError('Please enter your email above first, then click "Forgot password?".');
