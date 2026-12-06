@@ -21,6 +21,7 @@ const AuthProvider = ({ children }) => {
   };
 
   const login = async (email, password) => saveSession((await api.post('/auth/login', { email, password })).data);
+  const loginDemo = async (role) => saveSession((await api.post('/auth/demo', { role })).data);
   const register = async (details) => saveSession((await api.post('/auth/register', details)).data);
 
   const loginWithFirebase = async (idToken, profile) => {
@@ -36,7 +37,7 @@ const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, loginWithFirebase, logout }}>
+    <AuthContext.Provider value={{ user, login, loginDemo, register, loginWithFirebase, logout }}>
       {children}
     </AuthContext.Provider>
   );

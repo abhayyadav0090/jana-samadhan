@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { computePriority, scoreMatch } from '../src/services/matching.js';
+import { computeSlaDueAt, shouldCommunityReopen } from '../src/services/governance.js';
 
 delete process.env.GEMINI_API_KEY; // force the keyword fallback
 const { analyseProblem } = await import('../src/services/ai.js');
@@ -30,4 +31,16 @@ test('fallback analysis classifies and rates urgency', async () => {
   assert.equal(r.category, 'Disaster Management - Early Warning');
   assert.ok(r.urgency >= 4 && r.impact >= 3);
   assert.ok(r.expertiseTags.length > 0);
+});
+
+test('governance SLA deadlines and community override', () => {
+  const base = new Date('2026-01-01T00:00:00Z');
+  const highDue = computeSlaDueAt('High', base);
+  const lowDue = computeSlaDueAt('Low', base);
+  assert.equal((highDue - base) / 36e5, 48);
+  assert.equal((lowDue - base) / 36e5, 168);
+
+  assert.equal(shouldCommunityReopen('rejected', 4, 5), false);
+  assert.equal(shouldCommunityReopen('rejected', 5, 5), true);
+  assert.equal(shouldCommunityReopen('verified', 10, 5), false);
 });

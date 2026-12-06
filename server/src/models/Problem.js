@@ -37,6 +37,16 @@ const problemSchema = new mongoose.Schema(
     reviewNote: { type: String, default: '' },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 
+    // SLA tracking, Appeals, Community Upvotes & Citizen Closure Confirmation
+    slaDueAt: { type: Date },
+    escalatedAt: { type: Date },
+    appealNote: { type: String, default: '' },
+    appealedAt: { type: Date },
+    supporters: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+    supportCount: { type: Number, default: 0 },
+    citizenFeedback: { type: String, default: '' },
+    reopenCount: { type: Number, default: 0 },
+
     // NEW: University Marketplace Bidding System
     interestedUniversities: [{
         universityId: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

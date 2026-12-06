@@ -99,6 +99,31 @@ router.post('/firebase', limiter, async (req, res) => {
   res.json({ token: signToken(user), user });
 });
 
+const DEMO_ACCOUNTS = {
+  citizen: { name: 'Aarav Citizen (Demo)', email: 'demo.citizen@jansamadhan.in', role: 'citizen', district: 'Ranchi' },
+  university: { name: 'Dr. Priya (Demo)', email: 'demo.university@jansamadhan.in', role: 'university', organization: 'NIT Innovation Lab', district: 'Ranchi', expertise: ['water resources', 'civil engineering', 'computer science'] },
+  industry: { name: 'Rohan CSR Lead (Demo)', email: 'demo.industry@jansamadhan.in', role: 'industry', organization: 'Bharat CSR Foundation', district: 'Ranchi' },
+  government: { name: 'District Nodal Officer (Demo)', email: 'demo.govt@jansamadhan.in', role: 'government', organization: 'State Command Center', district: 'Ranchi' },
+};
+
+router.post('/demo', limiter, async (req, res) => {
+  if (process.env.DISABLE_DEMO_LOGIN === 'true') {
+    throw new ApiError(403, 'Demo login is disabled in this environment');
+  }
+  const role = String(req.body?.role || 'citizen');
+  const template = DEMO_ACCOUNTS[role];
+  if (!template) throw new ApiError(400, 'Invalid demo role');
+
+  let user = await User.findOne({ email: template.email });
+  if (!user) {
+    user = await User.create({
+      ...template,
+      passwordHash: await bcrypt.hash('DemoPass#2026', 10),
+    });
+  }
+  res.json({ token: signToken(user), user });
+});
+
 router.get('/me', authenticate, async (req, res) => {
   const user = await User.findById(req.user.id);
   if (!user) throw new ApiError(401, 'Account no longer exists');

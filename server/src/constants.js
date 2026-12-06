@@ -34,7 +34,19 @@ export const EXPERTISE = [
   'education',
 ];
 
-export const PROBLEM_STATUS = ['pending_verification', 'verified', 'rejected', 'duplicate', 'assigned', 'in_progress', 'solved'];
+export const PROBLEM_STATUS = [
+  'pending_verification',
+  'verified',
+  'rejected',
+  'appealed',
+  'escalated',
+  'open_for_csr',
+  'duplicate',
+  'assigned',
+  'in_progress',
+  'awaiting_confirmation',
+  'solved',
+];
 export const PROJECT_STATUS = ['forming', 'in_progress', 'piloting', 'pending_validation', 'deployed', 'abandoned'];
 export const SUPPORT_TYPES = ['mentorship', 'funding', 'prototyping', 'hardware_supply'];
 export const SUPPORT_STATUS = ['pending_approval', 'active', 'rejected', 'completed'];

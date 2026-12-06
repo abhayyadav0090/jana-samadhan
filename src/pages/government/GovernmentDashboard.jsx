@@ -8,13 +8,14 @@ import { shortId } from '../../utils';
 const GovernmentDashboard = () => {
   const [stats, setStats] = useState(null);
   const [queue, setQueue] = useState(null);
+  const [notes, setNotes] = useState({});
   const [error, setError] = useState('');
 
   const [refresh, setRefresh] = useState(0);
   const load = () => setRefresh((n) => n + 1);
 
   useEffect(() => {
-    Promise.all([api.get('/stats'), api.get('/problems', { params: { status: 'pending_verification' } })])
+    Promise.all([api.get('/stats'), api.get('/problems', { params: { status: 'review_queue' } })])
       .then(([s, q]) => {
         setStats(s.data);
         setQueue(q.data.problems);
@@ -25,7 +26,7 @@ const GovernmentDashboard = () => {
   const review = async (id, decision) => {
     setError('');
     try {
-      await api.patch(`/problems/${id}/review`, { decision });
+      await api.patch(`/problems/${id}/review`, { decision, note: notes[id] || '' });
       load();
     } catch (err) {
       setError(errorMessage(err));
@@ -98,6 +99,15 @@ const GovernmentDashboard = () => {
               <div className="flex flex-wrap gap-2 items-center mb-2">
                 <PriorityBadge priority={p.priority} />
                 <span className="text-xs font-bold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">{p.category}</span>
+                {p.status === 'appealed' && (
+                  <span className="text-xs font-bold text-purple-700 bg-purple-50 px-2.5 py-1 rounded-md border border-purple-200">APPEALED (Level-2)</span>
+                )}
+                {p.status === 'escalated' && (
+                  <span className="text-xs font-bold text-orange-800 bg-orange-50 px-2.5 py-1 rounded-md border border-orange-200">SLA ESCALATED</span>
+                )}
+                {p.supportCount > 0 && (
+                  <span className="text-xs font-bold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">{p.supportCount} citizen upvotes</span>
+                )}
                 {p.reportCount > 1 && <span className="text-xs font-bold text-gray-600 bg-gray-100 px-2.5 py-1 rounded-md">{p.reportCount} reports</span>}
                 {p.flagged && (
                   <span className="text-xs font-bold text-red-700 bg-red-50 px-2.5 py-1 rounded-md flex items-center gap-1">
@@ -117,9 +127,24 @@ const GovernmentDashboard = () => {
                   ))}
                 </div>
               )}
-              <div className="flex gap-3 mt-4">
-                <button onClick={() => review(p._id, 'approve')} className="btn bg-emerald-600 text-white px-5 py-2 text-sm hover:bg-emerald-700">Approve</button>
-                <button onClick={() => review(p._id, 'reject')} className="btn btn-outline px-5 py-2 text-sm">Reject</button>
+              {p.appealNote && (
+                <p className="text-sm text-purple-800 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2 mt-2">
+                  <b>Citizen appeal:</b> {p.appealNote}
+                </p>
+              )}
+              <div className="mt-4 space-y-3">
+                <input
+                  type="text"
+                  value={notes[p._id] || ''}
+                  onChange={(e) => setNotes({ ...notes, [p._id]: e.target.value })}
+                  placeholder="Review note / reason (required if rejecting or routing to CSR, min 10 chars)"
+                  className="input input-sm w-full"
+                />
+                <div className="flex flex-wrap gap-2.5">
+                  <button onClick={() => review(p._id, 'approve')} className="btn bg-emerald-600 text-white px-4 py-2 text-sm hover:bg-emerald-700">Approve</button>
+                  <button onClick={() => review(p._id, 'open_for_csr')} className="btn bg-teal-600 text-white px-4 py-2 text-sm hover:bg-teal-700">Route to Open CSR / Uni</button>
+                  <button onClick={() => review(p._id, 'reject')} className="btn btn-outline px-4 py-2 text-sm">Reject</button>
+                </div>
               </div>
             </div>
           ))}

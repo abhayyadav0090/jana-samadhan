@@ -5,6 +5,7 @@ import {
   ShieldCheck, Sparkles, Users, CheckCircle2,
 } from 'lucide-react';
 import AuthProvider from './auth/AuthProvider';
+import { onSlowServer } from './api';
 import { useAuth, ROLE_HOME } from './auth/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Login from './pages/auth/Login';
@@ -232,10 +233,22 @@ const ScrollTop = () => {
   return null;
 };
 
+const ColdStartBanner = () => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => onSlowServer(setSlow), []);
+  if (!slow) return null;
+  return (
+    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 text-xs sm:text-sm px-4 py-2 text-center font-medium">
+      Waking up backend server (free tier may take ~20–30s on first load)...
+    </div>
+  );
+};
+
 const App = () => (
   <Router>
     <AuthProvider>
       <div className="min-h-screen flex flex-col font-sans">
+        <ColdStartBanner />
         <Navbar />
         <ScrollTop />
         <main className="flex-1">

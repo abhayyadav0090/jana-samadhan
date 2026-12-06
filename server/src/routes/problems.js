@@ -8,6 +8,7 @@ import { upload } from '../middleware/upload.js';
 import { ApiError } from '../middleware/error.js';
 import { analyseProblem, generateEmbedding } from '../services/ai.js';
 import { computePriority } from '../services/matching.js';
+import { computeSlaDueAt, shouldCommunityReopen } from '../services/governance.js';
 import { CATEGORIES, PRIORITIES } from '../constants.js';
 
 const router = Router();
@@ -115,6 +116,8 @@ router.post('/', authenticate, requireRole('citizen'), submitLimiter, upload.arr
       };
     }
 
+    const priorityFields = fields.status === 'duplicate' ? {} : { slaDueAt: computeSlaDueAt(fields.priority) };
+
     const problem = await Problem.create({
       title,
       description,
@@ -123,6 +126,7 @@ router.post('/', authenticate, requireRole('citizen'), submitLimiter, upload.arr
       media: files.map((f) => ({ url: `/uploads/${f.filename}`, mimetype: f.mimetype })),
       reporter: req.user.id,
       ...fields,
+      ...priorityFields,
     });
 
     res.status(201).json({
@@ -138,25 +142,55 @@ router.post('/', authenticate, requireRole('citizen'), submitLimiter, upload.arr
   }
 });
 
+async function escalateOverdueProblems() {
+  const now = new Date();
+  await Problem.updateMany(
+    { status: 'pending_verification', slaDueAt: { $lt: now } },
+    {
+      $set: {
+        status: 'escalated',
+        escalatedAt: now,
+        reviewNote: 'Auto-escalated: SLA deadline exceeded without review.',
+      },
+    }
+  );
+}
+
 // Citizen: my own reports
 router.get('/mine', authenticate, requireRole('citizen'), async (req, res) => {
+  await escalateOverdueProblems().catch(() => {});
   const problems = await Problem.find({ reporter: req.user.id }).sort({ createdAt: -1 }).limit(50);
   res.json({ problems });
 });
 
-// Government sees everything (filterable); universities and industry see verified work only.
+// Community feed: all authenticated users can view and upvote/support issues (including rejected/CSR ones)
+router.get('/public', authenticate, async (req, res) => {
+  await escalateOverdueProblems().catch(() => {});
+  const problems = await Problem.find({ status: { $ne: 'duplicate' } })
+    .sort({ supportCount: -1, priorityScore: -1, createdAt: -1 })
+    .limit(60)
+    .populate('reporter', 'name');
+  res.json({ problems });
+});
+
+// Government sees everything (filterable); universities and industry see verified, escalated, and open_for_csr work.
 router.get('/', authenticate, requireRole('government', 'university', 'industry'), async (req, res) => {
+  await escalateOverdueProblems().catch(() => {});
   const filter = {};
   if (req.user.role === 'government') {
-    if (req.query.status) filter.status = String(req.query.status);
+    if (req.query.status) {
+      filter.status = req.query.status === 'review_queue'
+        ? { $in: ['pending_verification', 'appealed', 'escalated'] }
+        : String(req.query.status);
+    }
   } else {
-    filter.status = { $in: ['verified', 'assigned', 'in_progress', 'solved'] };
+    filter.status = { $in: ['verified', 'open_for_csr', 'escalated', 'assigned', 'in_progress', 'awaiting_confirmation', 'solved'] };
   }
   if (req.query.category) filter.category = String(req.query.category);
   if (req.query.district) filter.district = String(req.query.district);
 
   const problems = await Problem.find(filter)
-    .sort({ priorityScore: -1, reportCount: -1, createdAt: -1 })
+    .sort({ priorityScore: -1, supportCount: -1, reportCount: -1, createdAt: -1 })
     .limit(100)
     .populate('reporter', 'name organization');
   res.json({ problems });
@@ -166,16 +200,98 @@ router.get('/', authenticate, requireRole('government', 'university', 'industry'
 router.patch('/:id/review', authenticate, requireRole('government'), async (req, res) => {
   checkId(req.params.id);
   const { decision, note = '', category, priority } = req.body;
-  if (!['approve', 'reject'].includes(decision)) throw new ApiError(400, 'decision must be "approve" or "reject"');
+  if (!['approve', 'reject', 'open_for_csr'].includes(decision)) {
+    throw new ApiError(400, 'decision must be "approve", "reject", or "open_for_csr"');
+  }
 
-  const update = { status: decision === 'approve' ? 'verified' : 'rejected', reviewNote: String(note).slice(0, 500), reviewedBy: req.user.id };
+  const cleanNote = String(note).trim().slice(0, 500);
+  if ((decision === 'reject' || decision === 'open_for_csr') && cleanNote.length < 10) {
+    throw new ApiError(400, 'Please provide a clear reason (at least 10 characters) when rejecting or routing to CSR.');
+  }
+
+  const nextStatus = decision === 'approve' ? 'verified' : decision === 'open_for_csr' ? 'open_for_csr' : 'rejected';
+  const update = { status: nextStatus, reviewNote: cleanNote, reviewedBy: req.user.id };
   if (decision === 'approve') {
     if (CATEGORIES.includes(category)) update.category = category;
     if (PRIORITIES.includes(priority)) update.priority = priority;
   }
 
-  const problem = await Problem.findOneAndUpdate({ _id: req.params.id, status: 'pending_verification' }, update, { new: true });
+  const problem = await Problem.findOneAndUpdate(
+    { _id: req.params.id, status: { $in: ['pending_verification', 'appealed', 'escalated'] } },
+    update,
+    { new: true }
+  );
   if (!problem) throw new ApiError(409, 'Problem not found or already reviewed');
+  res.json({ problem });
+});
+
+// Citizen: appeal a rejected or CSR-routed decision for Level-2 review
+router.post('/:id/appeal', authenticate, requireRole('citizen'), async (req, res) => {
+  checkId(req.params.id);
+  const appealNote = String(req.body?.appealNote || '').trim().slice(0, 1000);
+  if (appealNote.length < 10) {
+    throw new ApiError(400, 'Please explain why this should be re-reviewed (min 10 characters).');
+  }
+
+  const problem = await Problem.findOneAndUpdate(
+    { _id: req.params.id, reporter: req.user.id, status: { $in: ['rejected', 'open_for_csr'] } },
+    { status: 'appealed', appealNote, appealedAt: new Date(), escalatedAt: new Date() },
+    { new: true }
+  );
+  if (!problem) throw new ApiError(404, 'Problem not found or cannot be appealed');
+  res.json({ problem, message: 'Appeal submitted for Level-2 review.' });
+});
+
+// Community: upvote / support a problem; enough community support overrides a rejection
+router.post('/:id/support', authenticate, async (req, res) => {
+  checkId(req.params.id);
+  const problem = await Problem.findById(req.params.id);
+  if (!problem) throw new ApiError(404, 'Problem not found');
+
+  const already = problem.supporters.some((id) => String(id) === String(req.user.id));
+  if (already) {
+    return res.json({ problem, alreadySupported: true, reopened: false });
+  }
+
+  problem.supporters.push(req.user.id);
+  problem.supportCount = problem.supporters.length;
+
+  let reopened = false;
+  if (shouldCommunityReopen(problem.status, problem.supportCount)) {
+    problem.status = 'escalated';
+    problem.escalatedAt = new Date();
+    problem.reviewNote = `Re-opened by community support (${problem.supportCount} citizens backed this issue).`;
+    reopened = true;
+  }
+
+  await problem.save();
+  res.json({ problem, alreadySupported: false, reopened });
+});
+
+// Citizen: confirm resolution or re-open if not actually fixed
+router.post('/:id/confirm', authenticate, requireRole('citizen'), async (req, res) => {
+  checkId(req.params.id);
+  const resolved = Boolean(req.body?.resolved);
+  const feedback = String(req.body?.feedback || '').trim().slice(0, 500);
+
+  const problem = await Problem.findOne({
+    _id: req.params.id,
+    reporter: req.user.id,
+    status: { $in: ['awaiting_confirmation', 'solved'] },
+  });
+  if (!problem) throw new ApiError(404, 'Problem not found or not awaiting confirmation');
+
+  if (resolved) {
+    problem.status = 'solved';
+    problem.citizenFeedback = feedback || 'Confirmed resolved by citizen.';
+  } else {
+    problem.status = 'escalated';
+    problem.escalatedAt = new Date();
+    problem.reopenCount += 1;
+    problem.citizenFeedback = feedback || 'Citizen reported issue is still unresolved.';
+  }
+
+  await problem.save();
   res.json({ problem });
 });
 
@@ -189,8 +305,8 @@ router.post('/:id/express-interest', authenticate, requireRole('university'), as
   }
 
   const problem = await Problem.findById(req.params.id);
-  if (!problem || problem.status !== 'verified') {
-      throw new ApiError(400, 'Problem is either not verified yet or does not exist.');
+  if (!problem || !['verified', 'open_for_csr', 'escalated'].includes(problem.status)) {
+      throw new ApiError(400, 'Problem is not open for university proposals yet.');
   }
 
   // Prevent double-bidding

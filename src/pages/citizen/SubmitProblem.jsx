@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin, Upload, AlertCircle, CheckCircle2, AlertTriangle, Layers } from 'lucide-react';
+import { MapPin, Upload, AlertCircle, CheckCircle2, AlertTriangle, Layers, ThumbsUp, RotateCcw } from 'lucide-react';
 import api, { errorMessage } from '../../api';
 import { ErrorBox, StatusBadge, PriorityBadge } from '../../components/ui';
 
@@ -15,6 +15,9 @@ const SubmitProblem = () => {
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [mine, setMine] = useState([]);
+  const [community, setCommunity] = useState([]);
+  const [appealOpen, setAppealOpen] = useState(null);
+  const [appealText, setAppealText] = useState('');
   const fileInput = useRef(null);
 
   const [refresh, setRefresh] = useState(0);
@@ -22,7 +25,40 @@ const SubmitProblem = () => {
 
   useEffect(() => {
     api.get('/problems/mine').then((res) => setMine(res.data.problems)).catch(() => {});
+    api.get('/problems/public').then((res) => setCommunity(res.data.problems)).catch(() => {});
   }, [refresh]);
+
+  const submitAppeal = async (id) => {
+    setError('');
+    try {
+      await api.post(`/problems/${id}/appeal`, { appealNote: appealText });
+      setAppealOpen(null);
+      setAppealText('');
+      loadMine();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const confirmResolution = async (id, resolved) => {
+    setError('');
+    try {
+      await api.post(`/problems/${id}/confirm`, { resolved });
+      loadMine();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  const supportIssue = async (id) => {
+    setError('');
+    try {
+      await api.post(`/problems/${id}/support`);
+      loadMine();
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
 
   const update = (field) => (e) => setFormData({ ...formData, [field]: e.target.value });
 
@@ -213,14 +249,85 @@ const SubmitProblem = () => {
           <h2 className="text-xl font-bold text-slate-800 mb-4">Your Reports</h2>
           <div className="space-y-3">
             {mine.map((p) => (
-              <div key={p._id} className="card p-4 flex flex-wrap justify-between items-center gap-3">
-                <div>
-                  <p className="font-semibold text-slate-900">{p.title}</p>
-                  <p className="text-sm text-gray-500">{p.category} · {p.district}</p>
+              <div key={p._id} className="card p-4 space-y-3">
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                  <div>
+                    <p className="font-semibold text-slate-900">{p.title}</p>
+                    <p className="text-sm text-gray-500">
+                      {p.category} · {p.district}
+                      {p.slaDueAt && p.status === 'pending_verification' && ` · SLA due ${new Date(p.slaDueAt).toLocaleDateString()}`}
+                      {p.supportCount > 0 && ` · ${p.supportCount} upvotes`}
+                    </p>
+                  </div>
+                  <div className="flex gap-2 items-center">
+                    <PriorityBadge priority={p.priority} />
+                    <StatusBadge status={p.status} />
+                  </div>
                 </div>
-                <div className="flex gap-2 items-center">
-                  <PriorityBadge priority={p.priority} />
+
+                {p.reviewNote && (
+                  <p className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-700">
+                    <b>Review note:</b> {p.reviewNote}
+                  </p>
+                )}
+
+                {['rejected', 'open_for_csr'].includes(p.status) && (
+                  <div>
+                    {appealOpen === p._id ? (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={appealText}
+                          onChange={(e) => setAppealText(e.target.value)}
+                          placeholder="Explain why this needs Level-2 review (min 10 chars)"
+                          className="input input-sm flex-1"
+                        />
+                        <button type="button" onClick={() => submitAppeal(p._id)} className="btn btn-primary px-4 py-2 text-xs">Submit Appeal</button>
+                        <button type="button" onClick={() => setAppealOpen(null)} className="btn btn-outline px-3 py-2 text-xs">Cancel</button>
+                      </div>
+                    ) : (
+                      <button type="button" onClick={() => { setAppealOpen(p._id); setAppealText(''); }} className="btn btn-outline px-3 py-1.5 text-xs">
+                        <RotateCcw size={14} /> Appeal Decision (Level-2 Review)
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {['awaiting_confirmation', 'solved'].includes(p.status) && (
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <span className="text-xs text-slate-600 font-medium">Was this resolved on the ground?</span>
+                    {p.status === 'awaiting_confirmation' && (
+                      <button type="button" onClick={() => confirmResolution(p._id, true)} className="btn bg-emerald-600 text-white px-3 py-1.5 text-xs hover:bg-emerald-700">
+                        Yes, Resolved ✓
+                      </button>
+                    )}
+                    <button type="button" onClick={() => confirmResolution(p._id, false)} className="btn btn-outline px-3 py-1.5 text-xs">
+                      No, Re-open ↺
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {community.length > 0 && (
+        <section className="mt-10">
+          <h2 className="text-xl font-bold text-slate-800 mb-1">Community Issues</h2>
+          <p className="text-sm text-gray-500 mb-4">Support local reports — 5+ community upvotes automatically re-open a rejected issue for Level-2 review.</p>
+          <div className="space-y-3">
+            {community.map((p) => (
+              <div key={p._id} className="card p-4 flex flex-wrap justify-between items-center gap-3">
+                <div className="max-w-xl">
+                  <p className="font-semibold text-slate-900">{p.title}</p>
+                  <p className="text-xs text-gray-500">{p.category} · {p.district} · {p.supportCount || 0} upvotes</p>
+                </div>
+                <div className="flex items-center gap-2">
                   <StatusBadge status={p.status} />
+                  <button type="button" onClick={() => supportIssue(p._id)} className="btn btn-outline px-3 py-1.5 text-xs">
+                    <ThumbsUp size={14} /> Support ({p.supportCount || 0})
+                  </button>
                 </div>
               </div>
             ))}

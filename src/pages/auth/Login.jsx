@@ -32,7 +32,7 @@ const friendly = (err) => {
 };
 
 const Login = () => {
-  const { user, loginWithFirebase } = useAuth();
+  const { user, loginDemo, loginWithFirebase } = useAuth();
   const navigate = useNavigate();
   const [mode, setMode] = useState('login');
   const [form, setForm] = useState({ name: '', email: '', password: '', role: 'citizen', organization: '', district: '', inviteCode: '', expertise: [] });
@@ -119,6 +119,18 @@ const Login = () => {
         setError(friendly(err));
       }
       await signOut(auth).catch(() => {});
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const demoLogin = async (role) => {
+    setError(''); setInfo(''); setBusy(true);
+    try {
+      const account = await loginDemo(role);
+      navigate(ROLE_HOME[account.role]);
+    } catch (err) {
+      setError(friendly(err));
     } finally {
       setBusy(false);
     }
@@ -264,6 +276,30 @@ const Login = () => {
         >
           {mode === 'login' ? 'New here? Create an account' : 'Already have an account? Log in'}
         </button>
+
+        <div className="pt-4 mt-2 border-t border-slate-200">
+          <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5 text-center">
+            Quick Demo Access (1-Click)
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {[
+              ['citizen', 'Citizen'],
+              ['university', 'University'],
+              ['industry', 'Industry'],
+              ['government', 'Government'],
+            ].map(([role, labelText]) => (
+              <button
+                key={role}
+                type="button"
+                disabled={busy}
+                onClick={() => demoLogin(role)}
+                className="px-3 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-slate-50 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 transition-colors disabled:opacity-60"
+              >
+                {labelText} Demo
+              </button>
+            ))}
+          </div>
+        </div>
       </form>
         </div>
       </div>
