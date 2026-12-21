@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendEmailVerification, sendPasswordResetEmail, signInWithPopup, signOut, deleteUser,
+  sendEmailVerification, sendPasswordResetEmail, signInWithPopup, signInWithRedirect, getRedirectResult, signOut, deleteUser,
 } from 'firebase/auth';
 import api, { errorMessage } from '../../api';
 import { useAuth, ROLE_HOME } from '../../auth/AuthContext';
@@ -41,9 +41,53 @@ const Login = () => {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const switchToRegister = useCallback((message) => {
+    setMode('register');
+    setInfo(message);
+  }, []);
+
+  const finish = useCallback(async (fbUser, profile) => {
+    const idToken = await fbUser.getIdToken(true);
+    const account = await loginWithFirebase(idToken, profile);
+    navigate(ROLE_HOME[account.role]);
+  }, [loginWithFirebase, navigate]);
+
   useEffect(() => {
     api.get('/auth/meta').then((res) => setExpertiseOptions(res.data.expertise)).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!auth) return;
+    getRedirectResult(auth)
+      .then(async (res) => {
+        if (!res?.user) return;
+        setBusy(true);
+        let pendingProfile;
+        try {
+          const raw = sessionStorage.getItem('js_google_pending_profile');
+          if (raw) pendingProfile = JSON.parse(raw);
+        } catch {
+          // Ignore malformed sessionStorage data
+        }
+        sessionStorage.removeItem('js_google_pending_profile');
+        try {
+          await finish(res.user, pendingProfile);
+        } catch (err) {
+          if (err.response?.data?.code === 'PROFILE_REQUIRED') {
+            switchToRegister('This is a new account. Choose your account type, fill in your details, then click "Continue with Google".');
+          } else {
+            setError(friendly(err));
+          }
+          await signOut(auth).catch(() => {});
+        } finally {
+          setBusy(false);
+        }
+      })
+      .catch((err) => {
+        sessionStorage.removeItem('js_google_pending_profile');
+        setError(friendly(err));
+      });
+  }, [finish, switchToRegister]);
 
   if (user) return <Navigate to={ROLE_HOME[user.role]} replace />;
 
@@ -55,17 +99,6 @@ const Login = () => {
     name: form.name, role: form.role, organization: form.organization,
     district: form.district, inviteCode: form.inviteCode, expertise: form.expertise,
   });
-
-  const switchToRegister = (message) => {
-    setMode('register');
-    setInfo(message);
-  };
-
-  const finish = async (fbUser, profile) => {
-    const idToken = await fbUser.getIdToken(true);
-    const account = await loginWithFirebase(idToken, profile);
-    navigate(ROLE_HOME[account.role]);
-  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -125,7 +158,19 @@ const Login = () => {
       const { user: fbUser } = await signInWithPopup(auth, googleProvider);
       await finish(fbUser, mode === 'register' ? profileFromForm() : undefined);
     } catch (err) {
-      if (err.response?.data?.code === 'PROFILE_REQUIRED') {
+      if (err.code === 'auth/popup-blocked') {
+        try {
+          if (mode === 'register') {
+            sessionStorage.setItem('js_google_pending_profile', JSON.stringify(profileFromForm()));
+          } else {
+            sessionStorage.removeItem('js_google_pending_profile');
+          }
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setError(friendly(redirectErr));
+        }
+      } else if (err.response?.data?.code === 'PROFILE_REQUIRED') {
         switchToRegister('This is a new account. Choose your account type, fill in your details, then click "Continue with Google".');
       } else {
         setError(friendly(err));
