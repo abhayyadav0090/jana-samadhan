@@ -9,9 +9,15 @@ let auth = null;
 let googleProvider = null;
 
 if (firebaseConfigured) {
+  const sameOriginHosts = new Set(['jana-samadhan.vercel.app']);
+  const authDomain =
+    typeof window !== 'undefined' && sameOriginHosts.has(window.location.hostname)
+      ? window.location.host
+      : import.meta.env.VITE_FIREBASE_AUTH_DOMAIN;
+
   const app = initializeApp({
     apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-    authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+    authDomain,
     projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
     appId: import.meta.env.VITE_FIREBASE_APP_ID,
   });

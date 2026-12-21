@@ -2,6 +2,8 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://jana-samadhan.onrender.com/api/:path*" },
     { "source": "/uploads/:path*", "destination": "https://jana-samadhan.onrender.com/uploads/:path*" },
+    { "source": "/__/auth/:path*", "destination": "https://jansamadhan-4cf83.firebaseapp.com/__/auth/:path*" },
+    { "source": "/__/firebase/:path*", "destination": "https://jansamadhan-4cf83.firebaseapp.com/__/firebase/:path*" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }
